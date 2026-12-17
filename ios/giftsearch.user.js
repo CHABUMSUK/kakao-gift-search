@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         선물검색 (아이폰)
 // @namespace    growth_er.kakao-gift-search
-// @version      1.6
+// @version      1.7
 // @description  카카오 선물함 검색: 브랜드, 상품명으로 찾고 바코드 버튼으로 카카오톡에서 바로 열기
 // @match        https://gift.kakao.com/*
 // @noframes
@@ -21,6 +21,13 @@ Object.defineProperty(P,'maxTouchPoints',{get:function(){return 0;},configurable
 Object.defineProperty(P,'standalone',{get:function(){return undefined;},configurable:true});
 window.__kgxSpoof=true;
 }catch(e){}})();
+// 2) 검색 화면 : 실행할 때마다 깃허브의 최신 코드를 받아서 실행 (자동 업데이트)
+//    인터넷이 안 되면 지난번에 받은 코드 → 이 파일에 들어 있는 코드 순서로 실행
+(function(){
+var CORE='https://raw.githubusercontent.com/CHABUMSUK/kakao-gift-search/main/ios/giftsearch.core.js', KEY='kgxCoreIOS', done=false;
+function ok(c){return typeof c==='string'&&c.length>2000&&c.indexOf('kgxOpen')>=0;}
+function run(c,src){if(done)return true;var f;try{f=new Function(c);}catch(e){return false;}done=true;window.kgxIOSSrc=src;try{f();}catch(e){}return true;}
+function bundled(){if(done)return;done=true;window.kgxIOSSrc='bundled';
 // 2) 화면이 준비되면 검색창 띄우기 + 다시 열기 버튼
 (function(){
 if (window.top !== window.self) return;
@@ -89,4 +96,14 @@ const addBtn = () => { if (document.getElementById('kgxbtn') || !document.body) 
   bt.onclick = kgxOpen; document.body.appendChild(bt); };
 const boot = () => { if (!document.body) return setTimeout(boot, 200); addBtn(); setInterval(addBtn, 2000); setTimeout(kgxOpen, 600); };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+}
+function fallback(){var c=null;try{c=localStorage.getItem(KEY);}catch(e){}if(!(ok(c)&&run(c,'cache')))bundled();}
+var timer=setTimeout(fallback,4000);
+try{fetch(CORE+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():null;}).then(function(c){
+  if(!ok(c)){clearTimeout(timer);fallback();return;}
+  try{localStorage.setItem(KEY,c);}catch(e){}
+  if(!done){clearTimeout(timer);if(!run(c,'remote'))fallback();}
+}).catch(function(){clearTimeout(timer);fallback();});}catch(e){clearTimeout(timer);fallback();}
 })();
